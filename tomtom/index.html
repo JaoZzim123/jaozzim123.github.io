@@ -189,18 +189,19 @@ requestAnimationFrame(frame);
 
 // fotos do toque: gatinhos em ordem embaralhada; a foto do casal entra depois de cada rodada
 const GATOS=[1,2,3,4,5,6].map(n=>`img/gato${n}.jpg`);
-const NOS='img/nos.jpg';
-[...GATOS,NOS].filter(Boolean).forEach(src=>{const i=new Image();i.src=src});
+const NOS=[1,2,3,4].map(n=>`img/nos${n}.jpg`);
+[...GATOS,...NOS].forEach(src=>{const i=new Image();i.src=src});
 let fila=[];
 function proxima(){
   if(!fila.length){
-    fila=GATOS.slice().sort(()=>Math.random()-.5);
-    if(NOS)fila.push(NOS);
+    // dois gatinhos, uma foto nossa, dois gatinhos, uma foto nossa...
+    const g=GATOS.slice().sort(()=>Math.random()-.5), n=NOS.slice();
+    while(g.length||n.length){fila.push(...g.splice(0,2));if(n.length)fila.push(n.shift())}
   }
   return fila.shift();
 }
 function polaroid(x,y){
-  const src=proxima(), big=src===NOS;
+  const src=proxima(), big=NOS.includes(src);
   const el=document.createElement('div');
   el.className='pola'+(big?' big':'');
   const w=big?Math.min(300,innerWidth*.62):Math.min(210,innerWidth*.40);
