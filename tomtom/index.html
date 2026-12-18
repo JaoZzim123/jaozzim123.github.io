@@ -107,7 +107,7 @@ button:focus-visible{outline:1px solid var(--gold);outline-offset:2px}
   <div class="papel">
     <div class="borda"></div>
     <div class="texto" id="texto"></div>
-    <p class="ass" id="ass">seu João ♥</p>
+    <p class="ass" id="ass">seu tche tche ♥</p>
     <button id="fechar" type="button">fechar ♥</button>
     <div class="borda"></div>
   </div>
@@ -115,11 +115,11 @@ button:focus-visible{outline:1px solid var(--gold);outline-offset:2px}
 
 <!-- polaroids -->
 <style>
-.pola{position:fixed;z-index:5;pointer-events:none;width:clamp(140px,40vw,210px);padding:9px 9px 30px;background:#f7f0ea;border-radius:2px;box-shadow:0 18px 40px #0009,0 2px 6px #0006;translate:-50% -50%;rotate:var(--r);animation:polaIn .9s cubic-bezier(.2,1.4,.4,1) forwards,polaOut 1.4s var(--life) cubic-bezier(.6,0,.8,.4) forwards}
+.pola{position:fixed;z-index:5;pointer-events:none;width:clamp(104px,28vw,170px);padding:6px 6px 20px;background:#f7f0ea;border-radius:2px;box-shadow:0 18px 40px #0009,0 2px 6px #0006;translate:-50% -50%;rotate:var(--r);animation:polaIn .9s cubic-bezier(.2,1.4,.4,1) forwards,polaOut 1.4s var(--life) cubic-bezier(.6,0,.8,.4) forwards}
 .pola img{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:#fff}
-.pola.big{width:clamp(200px,62vw,300px);padding:11px 11px 44px;z-index:6}
+.pola.big{width:clamp(150px,44vw,240px);padding:8px 8px 32px;z-index:6}
 .pola.big img{aspect-ratio:4/5}
-.pola.big::after{content:'♥';position:absolute;left:0;right:0;bottom:8px;text-align:center;font:italic 300 24px 'Cormorant Garamond',serif;color:#b3203f}
+.pola.big::after{content:'♥';position:absolute;left:0;right:0;bottom:5px;text-align:center;font:italic 300 20px 'Cormorant Garamond',serif;color:#b3203f}
 @keyframes polaIn{from{opacity:0;transform:scale(.3) rotate(-18deg)}to{opacity:1;transform:none}}
 @keyframes polaOut{to{opacity:0;transform:translateY(-90px) scale(.92)}}
 </style>
@@ -259,53 +259,46 @@ function frame(now){
 // ---- música de caixinha (Web Audio, gerada aqui) ----
 let AC=null, master=null, musicOn=true, nextBar=0, bar=0, sched=null;
 const mf=m=>440*2**((m-69)/12);
-const CH=[[53,57,60],[57,60,64],[58,62,65],[60,64,67],[62,65,69],[57,60,64],[58,62,65],[60,64,67]];
-const MEL=[[[81,2],[79,1],[77,1]],[[76,3],[72,1]],[[74,2],[77,1],[74,1]],[[72,3],[76,1]],
-           [[77,2],[81,2]],[[79,2],[76,2]],[[74,1],[77,1],[79,1],[81,1]],[[79,2],[76,2]]];
-const BEAT=60/68;
+// I – V/3 – vi – IV, lento, piano quente com acordes dedilhados
+const CH=[[53,57,60,65],[52,55,60,64],[50,57,62,65],[46,58,62,65],[53,57,60,65],[52,55,60,64],[50,57,62,65],[48,55,60,64]];
+const MEL=[[[72,3],[69,1]],[],[[74,2],[72,2]],[[70,4]],[[69,3],[72,1]],[[76,2],[74,2]],[[74,2],[77,2]],[[76,4]]];
+const BEAT=60/58;
 function startAudio(){
   try{
     AC=new (window.AudioContext||window.webkitAudioContext)();
     master=AC.createGain(); master.gain.value=0;
+    const warm=AC.createBiquadFilter(); warm.type='lowpass'; warm.frequency.value=2400;
     const comp=AC.createDynamicsCompressor();
-    const rev=AC.createConvolver(), len=AC.sampleRate*3.2, ir=AC.createBuffer(2,len,AC.sampleRate);
-    for(let c=0;c<2;c++){const ch=ir.getChannelData(c);for(let i=0;i<len;i++)ch[i]=(Math.random()*2-1)*(1-i/len)**3}
+    const rev=AC.createConvolver(), len=AC.sampleRate*4, ir=AC.createBuffer(2,len,AC.sampleRate);
+    for(let c=0;c<2;c++){const ch=ir.getChannelData(c);for(let i=0;i<len;i++)ch[i]=(Math.random()*2-1)*(1-i/len)**2.5}
     rev.buffer=ir;
-    const wet=AC.createGain(); wet.gain.value=0.45;
-    master.connect(comp); master.connect(rev); rev.connect(wet); wet.connect(comp); comp.connect(AC.destination);
-    master.gain.linearRampToValueAtTime(0.55,AC.currentTime+3);
-    nextBar=AC.currentTime+0.3; bar=0;
-    sched=setInterval(schedule,120);
+    const wet=AC.createGain(); wet.gain.value=0.55;
+    master.connect(warm); warm.connect(comp); warm.connect(rev); rev.connect(wet); wet.connect(comp); comp.connect(AC.destination);
+    master.gain.linearRampToValueAtTime(0.42,AC.currentTime+4);
+    nextBar=AC.currentTime+0.4; bar=0;
+    sched=setInterval(schedule,150);
   }catch(e){}
 }
-function tone(m,t,dur,vol,bright){
+function piano(m,t,dur,vol){
   const f=mf(m), g=AC.createGain();
   g.gain.setValueAtTime(0,t);
-  g.gain.linearRampToValueAtTime(vol,t+0.008);
-  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  g.gain.linearRampToValueAtTime(vol,t+0.012);
+  g.gain.setTargetAtTime(vol*0.35,t+0.012,0.25);
+  g.gain.setTargetAtTime(0.0001,t+0.4,dur/3);
   g.connect(master);
-  [[1,1],[2,0.28*bright],[3.01,0.12*bright],[4.2,0.06*bright]].forEach(([h,a])=>{
+  [[1,1,'sine'],[2,0.22,'sine'],[3,0.06,'sine'],[1.002,0.5,'triangle']].forEach(([h,a,ty])=>{
     const o=AC.createOscillator(), og=AC.createGain();
-    o.type='sine'; o.frequency.value=f*h; og.gain.value=a;
-    o.connect(og); og.connect(g); o.start(t); o.stop(t+dur+0.05);
-  });
-}
-function pad(ch,t,dur){
-  ch.forEach(m=>{
-    const o=AC.createOscillator(), g=AC.createGain(), lp=AC.createBiquadFilter();
-    o.type='triangle'; o.frequency.value=mf(m-12); lp.type='lowpass'; lp.frequency.value=900;
-    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(0.035,t+1.2); g.gain.linearRampToValueAtTime(0,t+dur+0.4);
-    o.connect(lp); lp.connect(g); g.connect(master); o.start(t); o.stop(t+dur+0.5);
+    o.type=ty; o.frequency.value=f*h; og.gain.value=a*(m>70?0.8:1);
+    o.connect(og); og.connect(g); o.start(t); o.stop(t+dur+0.2);
   });
 }
 function schedule(){
-  while(nextBar<AC.currentTime+0.6){
+  while(nextBar<AC.currentTime+0.8){
     const i=bar%8, ch=CH[i], t=nextBar;
-    pad(ch,t,BEAT*4);
-    tone(ch[0]-12,t,BEAT*4,0.10,0.2);
-    const arp=[ch[0],ch[1],ch[2],ch[0]+12,ch[2],ch[1],ch[2],ch[1]];
-    arp.forEach((m,j)=>tone(m,t+j*BEAT/2,1.6,0.045,0.6));
-    let b=0; MEL[i].forEach(([m,len])=>{tone(m,t+b*BEAT,2.6,0.11,1);b+=len});
+    piano(ch[0]-12,t,BEAT*4.5,0.13);
+    ch.slice(1).forEach((m,j)=>piano(m,t+0.07+j*0.09,BEAT*4,0.045));
+    ch.slice(1).forEach((m,j)=>piano(m,t+BEAT*2+0.05+j*0.06,BEAT*2.5,0.028));
+    let b=0; MEL[i].forEach(([m,l])=>{piano(m,t+b*BEAT+0.02,BEAT*l+1.5,0.09);b+=l});
     nextBar+=BEAT*4; bar++;
   }
 }
@@ -314,7 +307,7 @@ $('som').addEventListener('click',e=>{
   if(!AC)return;
   musicOn=!musicOn;
   master.gain.cancelScheduledValues(AC.currentTime);
-  master.gain.linearRampToValueAtTime(musicOn?0.55:0,AC.currentTime+0.6);
+  master.gain.linearRampToValueAtTime(musicOn?0.42:0,AC.currentTime+0.6);
   $('som').textContent=musicOn?'♪':'♪̸';
   $('som').setAttribute('aria-label',musicOn?'Som ligado':'Som desligado');
 });
@@ -372,7 +365,7 @@ function polaroid(x,y){
   const src=proxima(), big=NOS.includes(src);
   const el=document.createElement('div');
   el.className='pola'+(big?' big':'');
-  const w=big?Math.min(300,innerWidth*.62):Math.min(210,innerWidth*.40);
+  const w=big?Math.max(150,Math.min(240,innerWidth*.44)):Math.max(104,Math.min(170,innerWidth*.28));
   const hh=big?w*1.4:w*1.2;
   x=Math.max(w/2+10,Math.min(innerWidth-w/2-10,x));
   y=Math.max(hh/2+10,Math.min(innerHeight-hh/2-10,y));
